@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Раскраска «Новогодняя ёлка»</title>
+<style>
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#e8f4f8,#f0e6ff);color:#222;min-height:100vh}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px}
+  h2{margin:0 0 8px;font-size:22px;text-align:center;color:#1a5f7a}
+  .subtitle{text-align:center;font-size:13px;color:#666;margin-bottom:12px}
+  .players{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
+  .pill{padding:8px 14px;border-radius:10px;background:#fff;border:2px solid #ddd;font-weight:700;font-size:13px;transition:.2s}
+  .pill.active{border-color:#1a5f7a;background:#e8f4f8;box-shadow:0 0 0 2px #1a5f7a33}
+  #reset{padding:8px 14px;border-radius:10px;border:1px solid #bbb;background:#fff;cursor:pointer;font-weight:700}
+  #reset:hover{background:#f0f0f0}
+  .key{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;justify-content:center;font-size:12px}
+  .chip{display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:5px 8px}
+  .sq{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid #999}
+  .board{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:640px;margin:0 auto}
+  .cell{aspect-ratio:1/1;border:2px solid #333;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;cursor:pointer;transition:.15s;user-select:none}
+  .cell:hover{transform:scale(1.05);box-shadow:0 3px 8px rgba(0,0,0,.15)}
+  .cell.filled{cursor:default;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3);font-size:16px}
+  .cell.filled.light{color:#333;text-shadow:none}
+  .cell.filled:hover{transform:none;box-shadow:none}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .modal[hidden]{display:none}
+  .card{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .card h3{margin:0 0 8px;font-size:17px;color:#1a5f7a}
+  .card p{margin:6px 0}
+  .options{display:grid;gap:6px;margin:12px 0}
+  .option{padding:9px 12px;border-radius:8px;border:1px solid #ccc;background:#fff;text-align:left;font-size:14px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:8px}
+  .option:hover:not(:disabled){background:#f8f8f8;border-color:#999}
+  .option:disabled{opacity:.7;cursor:default}
+  .option .dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;border:1px solid #999}
+  #feedback{min-height:22px;font-weight:700;margin:8px 0}
+  .feedback-ok{color:#2a8a2a}
+  .feedback-no{color:#c0392b}
+  #final{margin-top:14px;padding:16px;border-radius:12px;background:linear-gradient(135deg,#e8f7e8,#d4edda);border:2px solid #9ad39a;font-weight:700;text-align:center;display:none;font-size:15px}
+  #final .winner{font-size:18px;color:#1a5f7a;margin-top:6px}
+  #close{padding:8px 16px;border-radius:8px;border:1px solid #bbb;background:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>🎄 Раскраска «Новогодняя ёлка» 🎄</h2>
+  <p class="subtitle">Придаточные в СПП • О/Е/Ё после шипящих • Проверяемые и непроверяемые гласные в корне</p>
+
+  <div class="players" id="players">
+    <div class="pill active" data-p="1">🎅 Игрок 1: 0</div>
+    <div class="pill" data-p="2">⛄ Игрок 2: 0</div>
+    <div class="pill" data-p="3">🌟 Игрок 3: 0</div>
+    <div class="pill" data-p="4">🎁 Игрок 4: 0</div>
+    <button id="reset">🔄 Сбросить</button>
+  </div>
+
+  <div class="key">
+    <div class="chip"><span class="sq" style="background:#7fc8f8"></span> Голубой — определительное / А</div>
+    <div class="chip"><span class="sq" style="background:#e74c3c"></span> Красный — изъяснительное / О</div>
+    <div class="chip"><span class="sq" style="background:#f1c40f"></span> Жёлтый — обстоятельственное / Е</div>
+    <div class="chip"><span class="sq" style="background:#27ae60"></span> Зелёный — присоединительное / И</div>
+    <div class="chip"><span class="sq" style="background:#bdc3c7"></span> Серебро — Ё</div>
+  </div>
+
+  <div id="board" class="board"></div>
+  <div id="final">
+    🎉 Открытка готова! Получилась новогодняя ёлка: звезда, зелёная ёлка с игрушками и снег.
+    <div class="winner" id="winner"></div>
+  </div>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <div class="card">
+    <h3 id="qtitle">Клетка</h3>
+    <p id="qtext"></p>
+    <div id="options" class="options"></div>
+    <p id="feedback"></p>
+    <button id="close">Закрыть</button>
+  </div>
+</div>
+
+<script>
+const COLORS = {
+  g:  '#7fc8f8', // голубой
+  k:  '#e74c3c', // красный
+  zh: '#f1c40f', // жёлтый
+  z:  '#27ae60', // зелёный
+  s:  '#bdc3c7'  // серебро
+};
+const COLOR_NAMES = {g:'голубой', k:'красный', zh:'жёлтый', z:'зелёный', s:'серебро'};
+
+// 6×6 = 36 клеток. Рисунок: ёлка со звездой, игрушками и снегом
+const layout = [
+  'g','g','zh','zh','g','g',
+  'g','zh','zh','zh','zh','g',
+  'g','zh','z','z','zh','g',
+  's','z','k','z','k','s',
+  'k','z','k','z','k','z',
+  's','s','k','s','k','s'
+];
+
+const typeOptions = [
+  {label:'определительное', color:'g'},
+  {label:'изъяснительное', color:'k'},
+  {label:'обстоятельственное', color:'zh'},
+  {label:'присоединительное', color:'z'}
+];
+const sibOptions = [
+  {label:'О', color:'k'},
+  {label:'Е', color:'zh'},
+  {label:'Ё', color:'s'}
+];
+const rootOptions = [
+  {label:'А', color:'g'},
+  {label:'О', color:'k'},
+  {label:'Е', color:'zh'},
+  {label:'И', color:'z'}
+];
+
+const tasks = [
+  // 1-6
+  {text:'Определи тип придаточного: «Книга, которую ты мне дал, оказалась очень интересной».', correct:'g', options:typeOptions},
+  {text:'Определи тип придаточного: «Дом, где мы жили, стоял на берегу реки».', correct:'g', options:typeOptions},
+  {text:'Определи тип придаточного: «Мы пошли домой, когда начался дождь».', correct:'zh', options:typeOptions},
+  {text:'Определи тип придаточного: «Я не пришёл, потому что заболел».', correct:'zh', options:typeOptions},
+  {text:'Определи тип придаточного: «Человек, который сидит у окна, мой друг».', correct:'g', options:typeOptions},
+  {text:'Проверяемая гласная в корне: «З_рядка».', correct:'g', options:rootOptions},
+  // 7-12
+  {text:'Проверяемая гласная в корне: «Стр_на».', correct:'g', options:rootOptions},
+  {text:'Определи тип придаточного: «Если ты будешь стараться, ты добьёшься успеха».', correct:'zh', options:typeOptions},
+  {text:'О/Е/Ё после шипящих: «Ш_рстяной свитер».', correct:'zh', options:sibOptions},
+  {text:'О/Е/Ё после шипящих: «Ш_стой лепесток».', correct:'zh', options:sibOptions},
+  {text:'Проверяемая гласная в корне: «Цв_тной».', correct:'zh', options:rootOptions},
+  {text:'Проверяемая гласная в корне: «Гл_за».', correct:'g', options:rootOptions},
+  // 13-18
+  {text:'Непроверяемая гласная в корне: «Б_гаж».', correct:'g', options:rootOptions},
+  {text:'Непроверяемая гласная в корне: «В_лосипед».', correct:'zh', options:rootOptions},
+  {text:'Определи тип придаточного: «Он опоздал, что нас удивило».', correct:'z', options:typeOptions},
+  {text:'Определи тип придаточного: «Она улыбнулась, что всех ободрило».', correct:'z', options:typeOptions},
+  {text:'Непроверяемая гласная в корне: «Инж_нер».', correct:'zh', options:rootOptions},
+  {text:'Непроверяемая гласная в корне: «К_ртина».', correct:'g', options:rootOptions},
+  // 19-24
+  {text:'О/Е/Ё после шипящих: «Ш_л по дороге».', correct:'s', options:sibOptions},
+  {text:'Определи тип придаточного: «Он молчал, что было странно».', correct:'z', options:typeOptions},
+  {text:'Определи тип придаточного: «Я знаю, что ты придёшь».', correct:'k', options:typeOptions},
+  {text:'Проверяемая гласная в корне: «З_ма».', correct:'z', options:rootOptions},
+  {text:'Определи тип придаточного: «Он сказал, что вернётся поздно».', correct:'k', options:typeOptions},
+  {text:'О/Е/Ё после шипящих: «Ж_лтый лист».', correct:'s', options:sibOptions},
+  // 25-30
+  {text:'Определи тип придаточного: «Мы увидели, как солнце садится за горы».', correct:'k', options:typeOptions},
+  {text:'Проверяемая гласная в корне: «С_деть».', correct:'z', options:rootOptions},
+  {text:'О/Е/Ё после шипящих: «Ш_рох листьев».', correct:'k', options:sibOptions},
+  {text:'Непроверяемая гласная в корне: «М_нута».', correct:'z', options:rootOptions},
+  {text:'О/Е/Ё после шипящих: «Крыж_вник в саду».', correct:'k', options:sibOptions},
+  {text:'Непроверяемая гласная в корне: «П_рожок».', correct:'z', options:rootOptions},
+  // 31-36
+  {text:'О/Е/Ё после шипящих: «Ч_рный кот».', correct:'s', options:sibOptions},
+  {text:'О/Е/Ё после шипящих: «Щ_тка для волос».', correct:'s', options:sibOptions},
+  {text:'Проверяемая гласная в корне: «В_да».', correct:'k', options:rootOptions},
+  {text:'О/Е/Ё после шипящих: «Пч_лы летят».', correct:'s', options:sibOptions},
+  {text:'Непроверяемая гласная в корне: «М_рковь».', correct:'k', options:rootOptions},
+  {text:'О/Е/Ё после шипящих: «Ш_пот в тишине».', correct:'s', options:sibOptions}
+];
+
+let state = {
+  turn: 1,
+  scores: {1:0, 2:0, 3:0, 4:0},
+  filled: Array(36).fill(false),
+  current: null
+};
+
+const board = document.getElementById('board');
+const modal = document.getElementById('modal');
+const qtitle = document.getElementById('qtitle');
+const qtext = document.getElementById('qtext');
+const optionsEl = document.getElementById('options');
+const feedback = document.getElementById('feedback');
+const finalEl = document.getElementById('final');
+const winnerEl = document.getElementById('winner');
+const playersEl = document.getElementById('players');
+
+function render(){
+  const pills = playersEl.querySelectorAll('.pill');
+  pills.forEach(p => {
+    const n = p.dataset.p;
+    const emoji = ['🎅','⛄','🌟','🎁'][n-1];
+    p.textContent = emoji + ' Игрок ' + n + ': ' + state.scores[n];
+    p.classList.toggle('active', parseInt(n) === state.turn);
+  });
+
+  board.innerHTML = '';
+  for(let i=0; i<36; i++){
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (state.filled[i] ? ' filled' : '');
+    if(state.filled[i]){
+      const c = layout[i];
+      cell.style.background = COLORS[c];
+      if(c === 's' || c === 'zh') cell.classList.add('light');
+      cell.textContent = '✓';
+    }else{
+      cell.textContent = i + 1;
+    }
+    cell.addEventListener('click', () => openModal(i));
+    board.appendChild(cell);
+  }
+
+  const allFilled = state.filled.every(Boolean);
+  if(allFilled){
+    finalEl.style.display = 'block';
+    let maxScore = -1, winners = [];
+    for(let p=1; p<=4; p++){
+      if(state.scores[p] > maxScore){ maxScore = state.scores[p]; winners = [p]; }
+      else if(state.scores[p] === maxScore){ winners.push(p); }
+    }
+    if(winners.length === 1){
+      winnerEl.textContent = '🏆 Победитель: Игрок ' + winners[0] + ' (' + maxScore + ' очков)';
+    }else{
+      winnerEl.textContent = '🤝 Ничья: Игроки ' + winners.join(', ') + ' (' + maxScore + ' очков)';
+    }
+  }else{
+    finalEl.style.display = 'none';
+  }
+}
+
+function openModal(i){
+  if(state.filled[i]) return;
+  state.current = i;
+  qtitle.textContent = 'Клетка ' + (i + 1) + ' • Ход: Игрок ' + state.turn;
+  qtext.textContent = tasks[i].text;
+  feedback.textContent = '';
+  feedback.className = '';
+  optionsEl.innerHTML = '';
+
+  tasks[i].options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.innerHTML = '<span class="dot" style="background:' + COLORS[opt.color] + '"></span>' + opt.label;
+    btn.addEventListener('click', () => answer(opt.color));
+    optionsEl.appendChild(btn);
+  });
+
+  modal.hidden = false;
+}
+
+function answer(color){
+  const i = state.current;
+  const ok = color === tasks[i].correct;
+  const correctOpt = tasks[i].options.find(o => o.color === tasks[i].correct);
+  const correctLabel = correctOpt ? correctOpt.label : COLOR_NAMES[tasks[i].correct];
+
+  if(ok){
+    state.filled[i] = true;
+    state.scores[state.turn]++;
+    feedback.textContent = '✅ Верно! Клетка закрашена.';
+    feedback.className = 'feedback-ok';
+  }else{
+    feedback.textContent = '❌ Неверно. Правильный ответ: ' + correctLabel + '. Клетка остаётся белой.';
+    feedback.className = 'feedback-no';
+  }
+
+  [...optionsEl.children].forEach(b => b.disabled = true);
+
+  setTimeout(() => {
+    state.turn = state.turn === 4 ? 1 : state.turn + 1;
+    state.current = null;
+    modal.hidden = true;
+    render();
+  }, 1100);
+}
+
+document.getElementById('close').addEventListener('click', () => {
+  modal.hidden = true;
+  state.current = null;
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  state = {turn:1, scores:{1:0,2:0,3:0,4:0}, filled:Array(36).fill(false), current:null};
+  modal.hidden = true;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
